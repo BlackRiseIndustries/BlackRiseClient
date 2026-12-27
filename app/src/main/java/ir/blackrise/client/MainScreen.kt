@@ -146,6 +146,7 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
     var memText by remember { mutableStateOf("") }
     var testResult by remember { mutableStateOf<String?>(null) }
     var showAbout by remember { mutableStateOf(false) }
+    var updateInfo by remember { mutableStateOf<UpdateCheck.Latest?>(null) }
     var dnsId by remember { mutableStateOf(ui.str("dns", "cloudflare")) }
     var mtu by remember { mutableStateOf(ui.str("mtu", "1500")) }
     var toastText by remember { mutableStateOf("") }
@@ -519,10 +520,8 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                                     val r = withContext(Dispatchers.IO) { runCatching { UpdateCheck.latest() } }
                                     val cur = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0"
                                     r.onSuccess {
-                                        if (UpdateCheck.isNewer(it.version, cur)) {
-                                            toast((if (lang == "FA") "نسخهٔ جدید: " else "New version: ") + it.version)
-                                            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(it.url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                                        } else toast("You are up to date")
+                                        if (UpdateCheck.isNewer(it.version, cur)) updateInfo = it
+                                        else toast("You are up to date")
                                     }.onFailure { toast("Update check failed") }
                                 }
                             },
@@ -625,6 +624,11 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
             showWelcome = false
             if (addNow) showAdd = true
         }
+    }
+
+    updateInfo?.let { ui0 ->
+        val curV = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0" }
+        UpdateDialog(ui0, curV) { updateInfo = null }
     }
 
     if (showAbout) {
