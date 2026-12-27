@@ -173,6 +173,12 @@ object SingBoxConfig {
                   "strict_route": true,
                   "stack": "$stack",
                   "sniff": true
+                },
+                {
+                  "type": "socks",
+                  "tag": "socks-in",
+                  "listen": "127.0.0.1",
+                  "listen_port": ${Latency.reservePort()}
                 }
               ],
               "outbounds": [
