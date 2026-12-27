@@ -300,6 +300,23 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
         }
     }
 
+    val latency by Latency.ms.collectAsState()
+    LaunchedEffect(status) {
+        if (status == Status.CONNECTED) {
+            Latency.ms.value = null
+            delay(1500)
+            while (true) {
+                Latency.ms.value = withContext(Dispatchers.IO) { Latency.measure() }
+                delay(20_000)
+            }
+        } else Latency.ms.value = null
+    }
+    LaunchedEffect(latency, status) {
+        val l = latency
+        val cfg = profiles.getOrNull(selected)?.config
+        if (status == Status.CONNECTED && l != null && l > 0 && cfg != null) pings[cfg] = l
+    }
+
     LaunchedEffect(tab, profiles.size) { if (tab == 1) runPing() }
 
     LaunchedEffect(Unit) {
@@ -444,6 +461,13 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                             rx = if (flags["clearstats"] == true) rx else rx + totRx,
                             tx = if (flags["clearstats"] == true) tx else tx + totTx,
                             seconds = seconds, error = error, memText = memText,
+                            latency = latency,
+                            onLatency = {
+                                scope.launch {
+                                    Latency.ms.value = null
+                                    Latency.ms.value = withContext(Dispatchers.IO) { Latency.measure() }
+                                }
+                            },
                             t = ::t,
                             onToggle = ::onToggle,
                             onPickServer = { tab = 1 },
@@ -811,6 +835,8 @@ private fun HomeTab(
     seconds: Long,
     error: String?,
     memText: String,
+    latency: Int?,
+    onLatency: () -> Unit,
     t: (String) -> String,
     onToggle: () -> Unit,
     onPickServer: () -> Unit,
@@ -852,7 +878,35 @@ private fun HomeTab(
             modifier = Modifier.fillMaxWidth()
         )
         Box(Modifier.fillMaxWidth().padding(top = 3.dp).height(20.dp), contentAlignment = Alignment.Center) {
-            if (status == Status.CONNECTED) Txt(formatDuration(seconds), p.sub, 13f, tnum = true)
+            if (status == Status.CONNECTED) Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Txt(formatDuration(seconds), p.sub, 13f, tnum = true)
+                val dc = when {
+                    latency == null -> p.sub
+                    latency < 0 -> p.bad
+                    latency < 250 -> p.ok
+                    latency < 600 -> p.accent
+                    else -> p.bad
+                }
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp)).background(dc.a(0.14f))
+                        .clickable(onClick = onLatency).padding(horizontal = 9.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    SvgIcon(Icons24.bolt, 11.dp, dc, 2.4f)
+                    Txt(
+                        when {
+                            latency == null -> "…"
+                            latency < 0 -> ui("timeout")
+                            else -> "$latency ms"
+                        },
+                        dc, 12f, FontWeight.Bold, tnum = true
+                    )
+                }
+            }
         }
 
         if (memText.isNotEmpty()) {
