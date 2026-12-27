@@ -128,6 +128,7 @@ val FA_UI: Map<String, String> = mapOf(
     "Later" to "بعداً",
     "Downloading…" to "در حال دانلود…",
     "No APK is attached to this release. Open it in the browser." to "این ریلیز فایل APK ندارد. در مرورگر بازش کن.",
+    "timeout" to "بدون پاسخ",
     "Manual" to "دستی",
     "Edit" to "ویرایش",
     "Edit server" to "ویرایش سرور",
