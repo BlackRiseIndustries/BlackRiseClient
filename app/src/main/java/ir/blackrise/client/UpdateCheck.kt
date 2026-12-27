@@ -9,7 +9,7 @@ import java.net.URL
 
 /** Checks the latest GitHub Release and picks the APK that matches this phone's CPU. */
 object UpdateCheck {
-    const val REPO = "aminshotorbaniofficial-web/BlackRise-Client"
+    const val REPO = "BlackRiseIndustries/BlackRiseClient"
 
     data class Latest(
         val version: String, val url: String, val notes: String,
