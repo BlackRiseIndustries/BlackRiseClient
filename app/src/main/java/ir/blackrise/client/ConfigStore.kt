@@ -8,7 +8,8 @@ data class Profile(val name: String, val config: String, val sub: String = "")
 
 data class Sub(
     val name: String, val url: String, val updated: Long = 0L, val count: Int = 0,
-    val used: Long = 0L, val total: Long = 0L, val expire: Long = 0L
+    val used: Long = 0L, val total: Long = 0L, val expire: Long = 0L,
+    val support: String = "", val renew: String = ""
 )
 
 class ConfigStore(context: Context) {
@@ -51,7 +52,8 @@ class ConfigStore(context: Context) {
             val o = arr.getJSONObject(it)
             Sub(
                 o.getString("name"), o.getString("url"), o.optLong("updated", 0L), o.optInt("count", 0),
-                o.optLong("used", 0L), o.optLong("total", 0L), o.optLong("expire", 0L)
+                o.optLong("used", 0L), o.optLong("total", 0L), o.optLong("expire", 0L),
+                o.optString("support", ""), o.optString("renew", "")
             )
         }
     }.getOrDefault(emptyList())
@@ -60,7 +62,8 @@ class ConfigStore(context: Context) {
         val arr = JSONArray()
         list.forEach {
             arr.put(JSONObject().put("name", it.name).put("url", it.url).put("updated", it.updated).put("count", it.count)
-                .put("used", it.used).put("total", it.total).put("expire", it.expire))
+                .put("used", it.used).put("total", it.total).put("expire", it.expire)
+                .put("support", it.support).put("renew", it.renew))
         }
         prefs.edit().putString("subs", arr.toString()).apply()
     }
