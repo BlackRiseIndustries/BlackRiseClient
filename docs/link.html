@@ -1,0 +1,32 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ساخت لینک فعال‌سازی BlackRise</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="card"><div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10v-6l8-3z" fill="#06220c"/><path d="M12 7l4 1.5v3.2c0 2.7-1.7 4.7-4 5.6-2.3-.9-4-2.9-4-5.6V8.5L12 7z" fill="#c6f24e"/></svg></div>
+<h1>ساخت لینک فعال‌سازی</h1>
+<p class="sub">لینک ساب مشتری را بگذار تا لینکی بسازد که با یک لمس در BlackRise اضافه شود.</p>
+<label>لینک اشتراک (از 3x-ui)</label><input id="url" placeholder="https://.../sub/xxxx">
+<label>نام نمایشی (اختیاری)</label><input id="name" placeholder="مثلاً: سرویس ویژه">
+<label>لینک پشتیبانی (اختیاری)</label><input id="support" placeholder="https://t.me/your_id">
+<label>لینک تمدید (اختیاری)</label><input id="renew" placeholder="https://t.me/your_id">
+<small>نام و لینک‌های پشتیبانی و تمدید بعد از اولین بار در همین مرورگر ذخیره می‌شوند.</small>
+<button class="btn" id="make" type="button">ساخت لینک</button>
+<div id="res" style="display:none">
+<div class="out" id="link"></div>
+<button class="btn alt" id="c1" type="button">کپی لینک</button>
+<label>پیام آمادهٔ ارسال برای مشتری</label>
+<textarea id="msg" readonly></textarea>
+<button class="btn alt" id="c2" type="button">کپی پیام</button></div>
+<div class="ok" id="ok"></div></div>
+<script>
+const $=i=>document.getElementById(i), base=location.href.replace(/link\.html.*$/,"")+"add.html";
+["name","support","renew"].forEach(k=>{try{$(k).value=localStorage.getItem("br_"+k)||""}catch(e){}});
+$("make").onclick=()=>{
+ const url=$("url").value.trim(); if(!/^https?:\/\//.test(url)){$("ok").textContent="لینک اشتراک را درست وارد کن.";return}
+ const p=new URLSearchParams({url});
+ ["name","support","renew"].forEach(k=>{const v=$(k).value.trim();try{localStorage.setItem("br_"+k,v)}catch(e){} if(v)p.set(k,v)});
+ const link=base+"?"+p.toString();
+ $("link").textContent=link; $("res").style.display="block"; $("ok").textContent="";
+ $("msg").value="سلام 👋\nاشتراک شما آماده است ✅\n\nبرای فعال‌سازی فقط روی لینک زیر بزنید (برنامهٔ BlackRise باید نصب باشد):\n"+link+"\n\nدانلود برنامه:\nhttps://github.com/BlackRiseIndustries/BlackRiseClient/releases/latest";
+};
+const cp=async(t)=>{try{await navigator.clipboard.writeText(t);$("ok").textContent="کپی شد ✓"}catch(e){prompt("کپی کن:",t)}};
+$("c1").onclick=()=>cp($("link").textContent); $("c2").onclick=()=>cp($("msg").value);
+</script></body></html>

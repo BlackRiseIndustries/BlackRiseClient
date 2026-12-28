@@ -1,0 +1,23 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>افزودن اشتراک به BlackRise</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="card"><div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10v-6l8-3z" fill="#06220c"/><path d="M12 7l4 1.5v3.2c0 2.7-1.7 4.7-4 5.6-2.3-.9-4-2.9-4-5.6V8.5L12 7z" fill="#c6f24e"/></svg></div>
+<h1>افزودن به BlackRise</h1>
+<div id="nm" class="name"></div>
+<p class="sub" id="msg">در حال باز کردن برنامه…</p>
+<a class="btn" id="open" href="#">باز کردن در BlackRise</a>
+<a class="btn alt" href="https://github.com/BlackRiseIndustries/BlackRiseClient/releases/latest">برنامه نصب نیست؟ دانلود</a>
+<button class="btn alt" id="copy" type="button">کپی لینک اشتراک (افزودن دستی)</button>
+<div class="ok" id="ok"></div></div>
+<script>
+const q=new URLSearchParams(location.search), url=q.get("url")||"";
+if(!/^https?:\/\//.test(url)){document.getElementById("msg").textContent="لینک نامعتبر است. دوباره از فروشنده بگیرید.";document.getElementById("open").style.display="none";document.getElementById("copy").style.display="none"}
+else{
+ const p=new URLSearchParams({url});["name","support","renew"].forEach(k=>{if(q.get(k))p.set(k,q.get(k))});
+ const deep="blackrise://sub?"+p.toString();
+ document.getElementById("open").href=deep;
+ document.getElementById("nm").textContent=q.get("name")||"";
+ document.getElementById("msg").textContent="اگر برنامه خودکار باز نشد، دکمهٔ زیر را بزن.";
+ setTimeout(()=>{location.href=deep},400);
+ document.getElementById("copy").onclick=async()=>{try{await navigator.clipboard.writeText(url);document.getElementById("ok").textContent="کپی شد. در برنامه از «چسباندن» استفاده کن."}catch(e){prompt("لینک اشتراک:",url)}};
+}
+</script></body></html>
