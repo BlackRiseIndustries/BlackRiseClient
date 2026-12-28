@@ -147,6 +147,8 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
     var testResult by remember { mutableStateOf<String?>(null) }
     var showAbout by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<UpdateCheck.Latest?>(null) }
+    val deepLink by DeepLink.pending.collectAsState()
+    var alertClosed by remember { mutableStateOf<String?>(null) }
     var dnsId by remember { mutableStateOf(ui.str("dns", "cloudflare")) }
     var mtu by remember { mutableStateOf(ui.str("mtu", "1500")) }
     var toastText by remember { mutableStateOf("") }
@@ -225,9 +227,18 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
         }.onFailure { if (!quiet) toast((if (lang == "FA") "به‌روزرسانی ناموفق: " else "Update failed: ") + (it.message ?: it.toString())) }
     }
 
-    fun addSubscription(url: String) {
-        if (subs.any { it.url == url }) { toast("Already added"); return }
-        val sub = Sub(SubFetcher.nameOf(url), url)
+    fun addSubscription(url: String, name: String = "", support: String = "", renew: String = "") {
+        val ex = subs.indexOfFirst { it.url == url }
+        if (ex >= 0) {
+            if (support.isNotEmpty() || renew.isNotEmpty()) {
+                subs[ex] = subs[ex].copy(
+                    support = support.ifEmpty { subs[ex].support }, renew = renew.ifEmpty { subs[ex].renew }
+                )
+                store.saveSubs(subs)
+            }
+            toast("Already added"); return
+        }
+        val sub = Sub(name.ifBlank { SubFetcher.nameOf(url) }, url, support = support, renew = renew)
         subs.add(sub)
         store.saveSubs(subs)
         scope.launch {
@@ -462,6 +473,11 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                             tx = if (flags["clearstats"] == true) tx else tx + totTx,
                             seconds = seconds, error = error, memText = memText,
                             latency = latency,
+                            alertText = subs.firstNotNullOfOrNull { subAlertText(it, lang == "FA") }
+                                ?.takeIf { it != alertClosed },
+                            alertUrl = subs.firstOrNull { subAlertText(it, false) != null }
+                                ?.let { it.renew.ifEmpty { it.support } } ?: "",
+                            onAlertClose = { alertClosed = subs.firstNotNullOfOrNull { subAlertText(it, lang == "FA") } },
                             onLatency = {
                                 scope.launch {
                                     Latency.ms.value = null
@@ -648,6 +664,35 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
             showWelcome = false
             if (addNow) showAdd = true
         }
+    }
+
+    deepLink?.let { dl ->
+        val pp = LocalPalette.current
+        val host = runCatching { android.net.Uri.parse(dl.url).host }.getOrNull() ?: dl.url
+        AlertDialog(
+            onDismissRequest = { DeepLink.pending.value = null },
+            containerColor = pp.panel,
+            shape = RoundedCornerShape(24.dp),
+            title = { AText("Add subscription", color = pp.text, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    if (dl.name.isNotEmpty()) Txt(dl.name, pp.accent, 15f, FontWeight.Bold)
+                    Txt(host, pp.sub, 12.5f, modifier = Modifier.padding(top = 4.dp))
+                    Txt(
+                        ui("Only add subscriptions from people you trust."),
+                        pp.sub, 11.5f, maxLines = 3, modifier = Modifier.padding(top = 10.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    addSubscription(dl.url, dl.name, dl.support, dl.renew)
+                    DeepLink.pending.value = null
+                    tab = 1
+                }) { AText("Add", color = pp.accent, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { DeepLink.pending.value = null }) { AText("Cancel", color = pp.sub) } }
+        )
     }
 
     updateInfo?.let { ui0 ->
@@ -837,6 +882,9 @@ private fun HomeTab(
     memText: String,
     latency: Int?,
     onLatency: () -> Unit,
+    alertText: String?,
+    alertUrl: String,
+    onAlertClose: () -> Unit,
     t: (String) -> String,
     onToggle: () -> Unit,
     onPickServer: () -> Unit,
@@ -915,6 +963,11 @@ private fun HomeTab(
 
         if (error != null) {
             Txt(error, p.bad, 12f, align = TextAlign.Center, maxLines = 4, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        }
+
+        if (alertText != null) {
+            val ctxA = androidx.compose.ui.platform.LocalContext.current
+            SubAlertBanner(alertText, alertUrl.isNotEmpty(), { openLink(ctxA, alertUrl) }, onAlertClose)
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
