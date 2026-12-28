@@ -1,6 +1,7 @@
 package ir.blackrise.client
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ fun subUsageText(sub: Sub, fa: Boolean): String? {
 @Composable
 fun SubHeader(title: String, count: Int, sub: Sub?) {
     val p = LocalPalette.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val fa = LocalLang.current == "FA"
     val usage = sub?.let { subUsageText(it, fa) }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp)) {
@@ -64,6 +66,12 @@ fun SubHeader(title: String, count: Int, sub: Sub?) {
                 }
             }
             Txt(usage, p.sub, 11f, FontWeight.Medium, modifier = Modifier.padding(top = 5.dp))
+        }
+        if (sub != null && (sub.renew.isNotEmpty() || sub.support.isNotEmpty())) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (sub.renew.isNotEmpty()) LinkChip(ui("Renew"), true) { openLink(ctx, sub.renew) }
+                if (sub.support.isNotEmpty()) LinkChip(ui("Support"), false) { openLink(ctx, sub.support) }
+            }
         }
     }
 }
@@ -125,4 +133,54 @@ fun EditServerDialog(initial: Profile, onSave: (Profile) -> Unit, onDismiss: () 
         },
         dismissButton = { TextButton(onClick = onDismiss) { AText("Cancel", color = p.sub) } }
     )
+}
+
+fun openLink(ctx: android.content.Context, url: String) {
+    runCatching {
+        ctx.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+
+@Composable
+fun LinkChip(text: String, primary: Boolean, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Box(
+        Modifier.clip(RoundedCornerShape(10.dp))
+            .background(if (primary) p.accent else p.panelAlt)
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp)
+    ) { Txt(text, if (primary) p.accentText else p.text, 11.5f, FontWeight.Bold) }
+}
+
+/** Short warning for a subscription that is about to run out (or already has); null when fine. */
+fun subAlertText(sub: Sub, fa: Boolean): String? {
+    if (sub.expire > 0) {
+        val d = (sub.expire - System.currentTimeMillis()) / 86_400_000L
+        if (d < 0) return if (fa) "اشتراک «${sub.name}» منقضی شده است" else "“${sub.name}” has expired"
+        if (d <= 3) return if (fa) "اشتراک «${sub.name}» ${d} روز دیگر تمام می‌شود" else "“${sub.name}” ends in ${d} day(s)"
+    }
+    if (sub.total > 0 && sub.used.toDouble() / sub.total >= 0.9) {
+        return if (sub.used >= sub.total) (if (fa) "حجم «${sub.name}» تمام شده است" else "“${sub.name}” is out of data")
+        else (if (fa) "حجم «${sub.name}» رو به اتمام است" else "“${sub.name}” is almost out of data")
+    }
+    return null
+}
+
+@Composable
+fun SubAlertBanner(text: String, hasAction: Boolean, onAction: () -> Unit, onClose: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp))
+            .background(p.accent.a(0.12f)).padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Txt(text, p.text, 12.5f, FontWeight.Medium, maxLines = 3, modifier = Modifier.weight(1f))
+        if (hasAction) LinkChip(ui("Renew"), true, onAction)
+        Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onClose).padding(8.dp)) {
+            Txt("✕", p.sub, 13f, FontWeight.Bold)
+        }
+    }
 }
