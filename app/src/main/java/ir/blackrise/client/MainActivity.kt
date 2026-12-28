@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.app.KeyguardManager
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -70,8 +71,15 @@ class MainActivity : ComponentActivity() {
         if (key == "secure") runOnUiThread { applySecure() }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        DeepLink.handle(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) DeepLink.handle(intent)
         applySecure()
         getSharedPreferences("ui_prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(secureListener)
         locked = lockWanted()
