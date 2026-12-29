@@ -477,6 +477,7 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                                 ?.takeIf { it != alertClosed },
                             alertUrl = subs.firstOrNull { subAlertText(it, false) != null }
                                 ?.let { it.renew.ifEmpty { it.support } } ?: "",
+                            onBrand = { showAbout = true },
                             onAlertClose = { alertClosed = subs.firstNotNullOfOrNull { subAlertText(it, lang == "FA") } },
                             onLatency = {
                                 scope.launch {
@@ -707,16 +708,10 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
             onDismissRequest = { showAbout = false },
             containerColor = p2.panel,
             shape = RoundedCornerShape(24.dp),
-            title = { AText("BlackRise $ver", color = p2.text, fontWeight = FontWeight.Bold) },
             text = {
-                androidx.compose.foundation.layout.Column {
-                    AText(
-                        "Cores: Xray-core v26.11.9 (VLESS / VMess / Trojan), sing-box 1.10.2 (Hysteria2), WireGuard.\n" +
-                            "Tunnel: hev-socks5-tunnel (tun2socks).\n\nOpen-source components keep their own licences.",
-                        color = p2.sub, fontSize = 13.sp
-                    )
-                    MadeWithLove(p2, store.language == "FA")
-                }
+                androidx.compose.foundation.layout.Column(
+                    Modifier.verticalScroll(rememberScrollState())
+                ) { BrandAbout(ver, store.language == "FA") }
             },
             confirmButton = { TextButton(onClick = { showAbout = false }) { AText("Close", color = p2.accent) } }
         )
@@ -857,15 +852,18 @@ private fun TopBar(status: Status, label: String, onLang: () -> Unit) {
                 Txt(label.uppercase(), p.sub, 10.5f, FontWeight.SemiBold, 0.5f)
             }
         }
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(p.panel)
-                .border(1.dp, p.line, RoundedCornerShape(13.dp))
-                .clickable { onLang() },
-            contentAlignment = Alignment.Center
-        ) { SvgIcon(Icons24.globe, 18.dp, p.text, 1.8f) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TelegramButton()
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(p.panel)
+                    .border(1.dp, p.line, RoundedCornerShape(13.dp))
+                    .clickable { onLang() },
+                contentAlignment = Alignment.Center
+            ) { SvgIcon(Icons24.globe, 18.dp, p.text, 1.8f) }
+        }
     }
 }
 
@@ -885,6 +883,7 @@ private fun HomeTab(
     alertText: String?,
     alertUrl: String,
     onAlertClose: () -> Unit,
+    onBrand: () -> Unit,
     t: (String) -> String,
     onToggle: () -> Unit,
     onPickServer: () -> Unit,
@@ -976,6 +975,7 @@ private fun HomeTab(
         }
 
         ActionRow(t, onAdd, onPaste, onQr)
+        BrandFooter(onBrand)
         Spacer(Modifier.height(4.dp))
     }
 }
