@@ -25,6 +25,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -151,9 +153,12 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
     var alertClosed by remember { mutableStateOf<String?>(null) }
     var promo by remember { mutableStateOf(PromoStore.load(context)) }
     var promoHidden by remember { mutableStateOf(PromoStore.dismissedId(context)) }
+    var promoReady by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { PromoStore.refresh(context) }
         promo = PromoStore.load(context)
+        delay(2500)
+        promoReady = true
     }
     var dnsId by remember { mutableStateOf(ui.str("dns", "cloudflare")) }
     var mtu by remember { mutableStateOf(ui.str("mtu", "1500")) }
@@ -483,8 +488,6 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                                 ?.takeIf { it != alertClosed },
                             alertUrl = subs.firstOrNull { subAlertText(it, false) != null }
                                 ?.let { it.renew.ifEmpty { it.support } } ?: "",
-                            promo = promo.takeIf { it.enabled && it.id != promoHidden },
-                            onPromoClose = { PromoStore.dismiss(context, promo.id); promoHidden = promo.id },
                             onBrand = { showAbout = true },
                             onAlertClose = { alertClosed = subs.firstNotNullOfOrNull { subAlertText(it, lang == "FA") } },
                             onLatency = {
@@ -628,6 +631,18 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                             .background(p.text)
                             .padding(horizontal = 18.dp, vertical = 10.dp)
                     ) { Txt(toastText, p.bg, 12f, FontWeight.Bold) }
+                }
+            }
+
+            // glass promo pop-up: floats above the content, so nothing on the page moves
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                AnimatedVisibility(
+                    visible = promoReady && tab == 0 && promo.enabled && promo.id != promoHidden,
+                    enter = fadeIn(tween(350)) + slideInVertically(spring(dampingRatio = 0.7f, stiffness = 300f)) { it / 2 },
+                    exit = fadeOut(tween(250)) + slideOutVertically(tween(250)) { it / 2 },
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 98.dp)
+                ) {
+                    PromoCard(promo) { PromoStore.dismiss(context, promo.id); promoHidden = promo.id }
                 }
             }
         }
@@ -891,8 +906,6 @@ private fun HomeTab(
     alertText: String?,
     alertUrl: String,
     onAlertClose: () -> Unit,
-    promo: Promo?,
-    onPromoClose: () -> Unit,
     onBrand: () -> Unit,
     t: (String) -> String,
     onToggle: () -> Unit,
@@ -985,7 +998,6 @@ private fun HomeTab(
         }
 
         ActionRow(t, onAdd, onPaste, onQr)
-        if (promo != null) PromoCard(promo, onPromoClose)
         BrandFooter(onBrand)
         Spacer(Modifier.height(4.dp))
     }
