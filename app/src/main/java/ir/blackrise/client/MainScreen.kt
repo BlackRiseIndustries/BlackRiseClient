@@ -149,6 +149,12 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
     var updateInfo by remember { mutableStateOf<UpdateCheck.Latest?>(null) }
     val deepLink by DeepLink.pending.collectAsState()
     var alertClosed by remember { mutableStateOf<String?>(null) }
+    var promo by remember { mutableStateOf(PromoStore.load(context)) }
+    var promoHidden by remember { mutableStateOf(PromoStore.dismissedId(context)) }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { PromoStore.refresh(context) }
+        promo = PromoStore.load(context)
+    }
     var dnsId by remember { mutableStateOf(ui.str("dns", "cloudflare")) }
     var mtu by remember { mutableStateOf(ui.str("mtu", "1500")) }
     var toastText by remember { mutableStateOf("") }
@@ -477,6 +483,8 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                                 ?.takeIf { it != alertClosed },
                             alertUrl = subs.firstOrNull { subAlertText(it, false) != null }
                                 ?.let { it.renew.ifEmpty { it.support } } ?: "",
+                            promo = promo.takeIf { it.enabled && it.id != promoHidden },
+                            onPromoClose = { PromoStore.dismiss(context, promo.id); promoHidden = promo.id },
                             onBrand = { showAbout = true },
                             onAlertClose = { alertClosed = subs.firstNotNullOfOrNull { subAlertText(it, lang == "FA") } },
                             onLatency = {
@@ -883,6 +891,8 @@ private fun HomeTab(
     alertText: String?,
     alertUrl: String,
     onAlertClose: () -> Unit,
+    promo: Promo?,
+    onPromoClose: () -> Unit,
     onBrand: () -> Unit,
     t: (String) -> String,
     onToggle: () -> Unit,
@@ -975,6 +985,7 @@ private fun HomeTab(
         }
 
         ActionRow(t, onAdd, onPaste, onQr)
+        if (promo != null) PromoCard(promo, onPromoClose)
         BrandFooter(onBrand)
         Spacer(Modifier.height(4.dp))
     }
