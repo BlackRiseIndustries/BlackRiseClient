@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -91,7 +92,7 @@ fun PromoCard(promo: Promo, onClose: () -> Unit) {
         -0.6f, 1.6f, infiniteRepeatable(tween(5200, easing = LinearEasing), RepeatMode.Restart), label = "x"
     )
     val shape = RoundedCornerShape(24.dp)
-    Box(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+    Box(Modifier.fillMaxWidth()) {
         Box(
             Modifier.matchParentSize().padding(horizontal = 18.dp)
                 .drawBehind {
@@ -102,7 +103,8 @@ fun PromoCard(promo: Promo, onClose: () -> Unit) {
                 }
         )
         Column(
-            Modifier.fillMaxWidth().clip(shape)
+            Modifier.fillMaxWidth().shadow(18.dp, shape, ambientColor = p.accent, spotColor = p.accent).clip(shape)
+                .background(p.bg.a(0.80f))
                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.04f))))
                 .drawBehind {
                     val w = size.width
