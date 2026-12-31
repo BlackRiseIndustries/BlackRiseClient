@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +88,16 @@ object PromoStore {
 /** Glass-style card: translucent layers, bright edge, slow light sweep, soft glow behind. */
 @Composable
 fun PromoCard(promo: Promo, onClose: () -> Unit) {
+    // The promo is always Persian (font + right-to-left), whatever language the app uses.
+    CompositionLocalProvider(
+        LocalLang provides "FA",
+        LocalAppFont provides VazirFamily,
+        LocalLayoutDirection provides LayoutDirection.Rtl
+    ) { PromoCardBody(promo, onClose) }
+}
+
+@Composable
+private fun PromoCardBody(promo: Promo, onClose: () -> Unit) {
     val p = LocalPalette.current
     val ctx = LocalContext.current
     val fa = LocalLang.current == "FA"
