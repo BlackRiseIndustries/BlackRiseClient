@@ -117,8 +117,8 @@ private fun PromoCardBody(promo: Promo, onClose: () -> Unit) {
         )
         Column(
             Modifier.fillMaxWidth().shadow(18.dp, shape, ambientColor = p.accent, spotColor = p.accent).clip(shape)
-                .background(p.bg.a(0.80f))
-                .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.04f))))
+                .background(p.panel)
+                .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
                 .drawBehind {
                     val w = size.width
                     drawRect(
