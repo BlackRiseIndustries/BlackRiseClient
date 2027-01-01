@@ -83,7 +83,12 @@ val InterFamily = FontFamily(
         Font(R.font.inter, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
     }
 )
-val VazirFamily = FontFamily(Font(R.font.vazirmatn, FontWeight.Normal))
+@OptIn(ExperimentalTextApi::class)
+val VazirFamily = FontFamily(
+    listOf(400, 500, 600, 700, 800).map { w ->
+        Font(R.font.vazirmatn, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    }
+)
 val LocalAppFont = compositionLocalOf<FontFamily> { InterFamily }
 val LocalLang = compositionLocalOf { "EN" }
 
