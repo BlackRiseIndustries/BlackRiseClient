@@ -634,15 +634,29 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
                 }
             }
 
-            // glass promo pop-up: floats above the content, so nothing on the page moves
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                AnimatedVisibility(
-                    visible = promoReady && tab == 0 && promo.enabled && promo.id != promoHidden,
-                    enter = fadeIn(tween(350)) + slideInVertically(spring(dampingRatio = 0.7f, stiffness = 300f)) { it / 2 },
-                    exit = fadeOut(tween(250)) + slideOutVertically(tween(250)) { it / 2 },
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 98.dp)
+            // glass promo: a modal layer. The page behind is fully covered until the user taps the cross.
+            AnimatedVisibility(
+                visible = promoReady && promo.enabled && promo.id != promoHidden,
+                enter = fadeIn(tween(300)),
+                exit = fadeOut(tween(250))
+            ) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(p.bg.a(0.97f))
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null
+                        ) { },
+                    contentAlignment = Alignment.Center
                 ) {
-                    PromoCard(promo) { PromoStore.dismiss(context, promo.id); promoHidden = promo.id }
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = fadeIn(tween(400)) + androidx.compose.animation.scaleIn(spring(dampingRatio = 0.7f, stiffness = 300f), initialScale = 0.85f)
+                    ) {
+                        Box(Modifier.padding(horizontal = 24.dp)) {
+                            PromoCard(promo) { PromoStore.dismiss(context, promo.id); promoHidden = promo.id }
+                        }
+                    }
                 }
             }
         }
