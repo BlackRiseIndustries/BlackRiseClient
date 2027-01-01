@@ -89,10 +89,9 @@ fun BrandAbout(version: String, fa: Boolean) {
         Txt("v$version", p.sub.a(0.7f), 11f, modifier = Modifier.padding(top = 4.dp))
 
         Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BrandLink(Modifier.weight(1f), Brand.IconSend, ui("Telegram channel"), true) { openLink(ctx, Brand.TELEGRAM) }
-            BrandLink(Modifier.weight(1f), Brand.IconLink, ui("Website"), false) { openLink(ctx, Brand.SITE) }
-        }
+        BrandLink(Brand.IconSend, ui("Telegram channel"), "@BlackRise_Industries", true) { openLink(ctx, Brand.TELEGRAM) }
+        Spacer(Modifier.height(10.dp))
+        BrandLink(Brand.IconLink, ui("Website"), "blackrise.ir", false) { openLink(ctx, Brand.SITE) }
 
         Column(
             Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp))
@@ -112,18 +111,27 @@ fun BrandAbout(version: String, fa: Boolean) {
     }
 }
 
+/** Full-width link card: round icon, title + address, arrow. Everything fits on one line. */
 @Composable
-private fun BrandLink(modifier: Modifier, icon: List<String>, label: String, primary: Boolean, onClick: () -> Unit) {
+private fun BrandLink(icon: List<String>, title: String, subtitle: String, primary: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val shape = RoundedCornerShape(18.dp)
     Row(
-        modifier.clip(RoundedCornerShape(14.dp))
-            .background(if (primary) p.accent else p.panelAlt)
-            .border(1.dp, if (primary) p.accent else p.line, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick).padding(vertical = 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (primary) Brush.linearGradient(listOf(p.accent.a(0.22f), p.accent.a(0.06f))) else Brush.linearGradient(listOf(p.panelAlt, p.panelAlt)))
+            .border(1.dp, if (primary) p.accent.a(0.5f) else p.line, shape)
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SvgIcon(icon, 15.dp, if (primary) p.accentText else p.text, 2f, round = true)
-        Txt(label, if (primary) p.accentText else p.text, 12.5f, FontWeight.Bold, maxLines = 1)
+        Box(
+            Modifier.size(38.dp).clip(CircleShape).background(if (primary) p.accent else p.line),
+            contentAlignment = Alignment.Center
+        ) { SvgIcon(icon, 18.dp, if (primary) p.accentText else p.text, 2f, round = true) }
+        Column(Modifier.weight(1f)) {
+            Txt(title, p.text, 13.5f, FontWeight.Bold, maxLines = 1)
+            Txt(subtitle, p.sub, 11.5f, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
+        }
+        Txt("›", if (primary) p.accent else p.sub, 22f, FontWeight.Bold)
     }
 }
