@@ -695,49 +695,6 @@ fun MainScreen(themeIndex: Int, onTheme: (Int) -> Unit) {
         )
     }
 
-    var showWelcome by remember { mutableStateOf(UiPrefs(context).str("welcomed", "0") != "1" && profiles.isEmpty()) }
-    if (showWelcome) {
-        WelcomeDialog(LocalPalette.current, store.language == "FA") { addNow ->
-            UiPrefs(context).setStr("welcomed", "1")
-            showWelcome = false
-            if (addNow) showAdd = true
-        }
-    }
-
-    deepLink?.let { dl ->
-        val pp = LocalPalette.current
-        val host = runCatching { android.net.Uri.parse(dl.url).host }.getOrNull() ?: dl.url
-        AlertDialog(
-            onDismissRequest = { DeepLink.pending.value = null },
-            containerColor = pp.panel,
-            shape = RoundedCornerShape(24.dp),
-            title = { AText("Add subscription", color = pp.text, fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    if (dl.name.isNotEmpty()) Txt(dl.name, pp.accent, 15f, FontWeight.Bold)
-                    Txt(host, pp.sub, 12.5f, modifier = Modifier.padding(top = 4.dp))
-                    Txt(
-                        ui("Only add subscriptions from people you trust."),
-                        pp.sub, 11.5f, maxLines = 3, modifier = Modifier.padding(top = 10.dp)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    addSubscription(dl.url, dl.name, dl.support, dl.renew)
-                    DeepLink.pending.value = null
-                    tab = 1
-                }) { AText("Add", color = pp.accent, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = { TextButton(onClick = { DeepLink.pending.value = null }) { AText("Cancel", color = pp.sub) } }
-        )
-    }
-
-    updateInfo?.let { ui0 ->
-        val curV = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0" }
-        UpdateDialog(ui0, curV) { updateInfo = null }
-    }
-
     if (showAbout) {
         val p2 = LocalPalette.current
         val ver = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1.0" }
